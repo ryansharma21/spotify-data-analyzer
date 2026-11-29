@@ -45,9 +45,9 @@ public class Main {
 
         server.start();
 
-        System.out.println("Full URL: " + fullURL);
+        System.out.println("Full URL (copy and paste into browser): " + fullURL);
         String capturedQuery = resultFuture.get();
-        System.out.println("Captured query: " + capturedQuery);
+        //System.out.println("Captured query: " + capturedQuery);
 		String code = null;
 		if (capturedQuery != null) {
 			for (String pair : capturedQuery.split("&")) {
@@ -58,7 +58,7 @@ public class Main {
 				}
 			}
 		}
-		System.out.println("Authorization code: " + code);
+		//System.out.println("Authorization code: " + code);
 		
         server.stop(0);
 
@@ -91,6 +91,7 @@ public class Main {
 		System.out.println();
 		getTopTracks(token);
 		System.out.println();
+		getRecentlyPlayed(token);
 
 		// getTopTracks("bad-token");
 		// System.out.println();
@@ -155,6 +156,53 @@ public class Main {
 			trackLength += seconds;
 			System.out.println((i + 1) + ". " + name + " by " + artistNames + " (" + trackLength + ")");
 			
+		}
+	}
+
+	public static void getRecentlyPlayed(String token) throws Exception {
+		String userResponseBody = sendGetRequest("https://api.spotify.com/v1/me/player/recently-played?limit=40", token);
+		if (userResponseBody == null) {
+			System.out.println("Failed to retrieve recently played tracks.");
+			return;
+		}
+
+		JsonObject recentlyPlayedJson = JsonParser.parseString(userResponseBody)
+				.getAsJsonObject();
+		JsonArray itemsArray = recentlyPlayedJson.getAsJsonArray("items");
+		System.out.println("Your Recently Played Tracks:");
+
+		for (int i = 0; i < itemsArray.size(); i++) {
+			JsonObject item = itemsArray.get(i).getAsJsonObject();
+			JsonObject track = item.getAsJsonObject("track");
+
+			String name = track.get("name").getAsString();
+			
+			JsonArray artists = track.getAsJsonArray("artists");
+			String artistNames = "";
+			for (int j = 0; j < artists.size(); j++) {
+				JsonObject artist = artists.get(j).getAsJsonObject();
+				artistNames += artist.get("name").getAsString();
+				if (j != artists.size() - 1) {
+					artistNames += ", ";
+				}
+			}
+			
+			System.out.print((i + 1) + ". " + name + " by " + artistNames + " played ");
+			
+			String playedAt = item.get("played_at").getAsString();
+			long playedAtMillis = java.time.Instant.parse(playedAt).toEpochMilli(); //used AI to convert into milliseconds
+						
+			long difference = System.currentTimeMillis() - playedAtMillis;
+
+			if (difference / 1000 < 60) {
+				System.out.println(difference / 1000 + " seconds ago");
+			} else if (difference / 60000 < 60) {
+				System.out.println(difference / 60000 + " minutes ago");
+			} else if (difference / 3600000 < 24) {  
+				System.out.println(difference / 3600000 + " hours ago");
+			} else {
+				System.out.println(difference / 86400000 + " days ago");
+			}
 		}
 	}
 
