@@ -17,7 +17,6 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import com.google.gson.JsonArray;
-import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 
 public class Main {
@@ -78,28 +77,35 @@ public class Main {
 		
 		HttpClient client = HttpClient.newHttpClient();
 		HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-		//System.out.println("Status: " + response.statusCode());
-		//System.out.println("Body: " + response.body());
+		if (response.statusCode() != 200) {
+			System.out.println("Error retrieving access token: " + response.statusCode());
+			System.out.println(response.body());
+			return;
+		}
 
 		JsonObject jsonObject = JsonParser.parseString(response.body()).getAsJsonObject();
 		String token = jsonObject.get("access_token").getAsString();
 		
+		
 		getTopArtists(token);
+		System.out.println();
 		getTopTracks(token);
+		System.out.println();
+
+		// getTopTracks("bad-token");
+		// System.out.println();
+		// getTopArtists("bad-token");
+		// System.out.println();
 	}
-	//help finish this method taking the code from the main method and basically putting it in here
+
 	public static void getTopArtists(String token) throws Exception {
-		HttpRequest userRequest = HttpRequest.newBuilder()
-				.uri(URI.create("https://api.spotify.com/v1/me/top/artists?limit=20"))
-				.header("Authorization", "Bearer " + token)
-				.GET()
-				.build();
+		String userResponseBody = sendGetRequest("https://api.spotify.com/v1/me/top/artists?limit=20", token);
+		if (userResponseBody == null) {
+			System.out.println("Failed to retrieve top artists.");
+			return;
+		}
 
-		HttpClient userClient = HttpClient.newHttpClient();
-		HttpResponse<String> userResponse = userClient.send(
-				userRequest, HttpResponse.BodyHandlers.ofString());
-
-		JsonObject topArtistsJson = JsonParser.parseString(userResponse.body())
+		JsonObject topArtistsJson = JsonParser.parseString(userResponseBody)
 				.getAsJsonObject();
 		JsonArray itemsArray = topArtistsJson.getAsJsonArray("items");
 
@@ -112,21 +118,16 @@ public class Main {
 	}
 
 	public static void getTopTracks(String token) throws Exception {
-		HttpRequest userRequest = HttpRequest.newBuilder()
-				.uri(URI.create("https://api.spotify.com/v1/me/top/tracks?limit=20"))
-				.header("Authorization", "Bearer " + token)
-				.GET()
-				.build();
-		HttpClient userClient = HttpClient.newHttpClient();
-		HttpResponse<String> userResponse = userClient.send(
-				userRequest, HttpResponse.BodyHandlers.ofString());
+		String userResponseBody = sendGetRequest("https://api.spotify.com/v1/me/top/tracks?limit=20", token);
+		if (userResponseBody == null) {
+			System.out.println("Failed to retrieve top tracks.");
+			return;
+		}
 
-		JsonObject topTracksJson = JsonParser.parseString(userResponse.body())
+		JsonObject topTracksJson = JsonParser.parseString(userResponseBody)
 				.getAsJsonObject();
 		JsonArray itemsArray = topTracksJson.getAsJsonArray("items");
-
-		//print all the keys that are in the arraything
-		
+				
 		System.out.println("Your Top Tracks:");
 		for (int i = 0; i < itemsArray.size(); i++) {
 			JsonObject track = itemsArray.get(i).getAsJsonObject();
@@ -154,6 +155,31 @@ public class Main {
 			trackLength += seconds;
 			System.out.println((i + 1) + ". " + name + " by " + artistNames + " (" + trackLength + ")");
 			
+		}
+	}
+
+	public static String sendGetRequest(String url, String token) {
+		try {
+			HttpRequest userRequest = HttpRequest.newBuilder()
+					.uri(URI.create(url))
+					.header("Authorization", "Bearer " + token)
+					.GET()
+					.build();
+
+			HttpClient userClient = HttpClient.newHttpClient();
+			HttpResponse<String> userResponse = userClient.send(
+					userRequest, HttpResponse.BodyHandlers.ofString());
+
+			int status = userResponse.statusCode();
+			if (status != 200) {
+				System.out.println("Error retrieving data: " + status);
+				System.out.println(userResponse.body());
+				return null;
+			}	
+			return userResponse.body();
+		} catch (Exception e) {
+			e.printStackTrace();
+			return null;
 		}
 	}
 }
