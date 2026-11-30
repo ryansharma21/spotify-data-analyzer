@@ -39,10 +39,7 @@ java -cp bin Main
 
 ## Roadmap
 
-Features you haven't built yet but plan to (pull these from your
-"Schedule" quadrant in the Eisenhower Matrix).
-
-- [ ] Export statistics out into a file
+- [x] Export statistics out into a file
 - [ ] Generate playlists based on top listening
 - [ ] Make graphs in the terminal to see data visually
 
